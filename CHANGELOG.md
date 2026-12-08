@@ -1,8 +1,8 @@
 # Changelog
 
-## v1.2.0 (unreleased)
+## v1.2.0
 
-- Target Paper 1.21.11 and 26.3 using one Java 21 addon JAR; runtime compatibility is subject to the regression gates.
+- Paper 1.21.11 and 26.3 startup and Skript syntax checks pass with one Java 21 addon JAR; interactive train regression testing remains outstanding.
 - Fix immediate cardinal-direction launches.
 - Resolve remote relative launch directions against the selected train.
 - Reject non-finite launch values and prevent tick-count overflow.
