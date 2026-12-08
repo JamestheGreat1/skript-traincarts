@@ -85,7 +85,7 @@ def main():
                 raise RuntimeError("Paper startup or Skript load marker timed out")
 
             output = read_log()
-            if "Enabled (v1.2.0-SNAPSHOT)" not in output:
+            if f"Enabled (v{sys.argv[2]})" not in output:
                 raise RuntimeError("Addon enable marker missing")
             error_patterns = (
                 r"Error occurred while enabling skript-traincarts",
