@@ -47,4 +47,4 @@ on traincarts sign trigger "test-remote":
     launch event-train forward at 10 mph over 2 seconds
 ```
 
-Record server build, Java version, plugin versions, candidate commit, logs, observed results, and whether each check passed. Do not merge or tag until the required checks pass. Intermediate Minecraft versions require separate evidence before claiming tested support.
+Record server build, Java version, plugin versions, candidate commit, logs, observed results, and whether each check passed. The maintainer approved merging after automated checks pass; complete the interactive checks before claiming full in-world behavior is verified. Report any regressions for follow-up patches. Intermediate Minecraft versions require separate evidence before claiming tested support.
