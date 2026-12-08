@@ -114,8 +114,14 @@ public class EffLaunchEventTrain extends Effect {
         if (spec.duration() == DurationMode.NONE) {
             if (spec.direction() == DirectionMode.BACKWARD) {
                 group.setForwardForce(-force);
-            } else {
+            } else if (spec.direction() == DirectionMode.DEFAULT || spec.direction() == DirectionMode.FORWARD) {
                 group.setForwardForce(force);
+            } else {
+                // Use TrainCarts' directional launch action for explicit cardinal directions.
+                MemberActionLaunchDirection action = new MemberActionLaunchDirection();
+                action.initTime(1, force, direction);
+                group.getActions().clear();
+                group.tail().getActions().addGroupAction(action);
             }
             return;
         }
