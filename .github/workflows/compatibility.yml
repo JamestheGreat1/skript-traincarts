@@ -1,7 +1,7 @@
 name: Compatibility build
 on:
   push:
-    branches: [compat/26.3]
+    branches: [main, compat/26.3]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -89,7 +89,7 @@ jobs:
           curl -fsSL -A "$ua" "$url" -o smoke/paper.jar
           echo "$hash  smoke/paper.jar" | sha256sum -c -
       - name: Boot Paper and check Skript syntax
-        run: python3 tests/smoke.py smoke
+        run: python3 tests/smoke.py smoke "$(python3 -c 'import xml.etree.ElementTree as ET; print(ET.parse("pom.xml").getroot().find("{*}version").text)')"
       - name: Save server logs
         if: always()
         uses: actions/upload-artifact@v4
