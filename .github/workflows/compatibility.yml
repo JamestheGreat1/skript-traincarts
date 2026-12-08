@@ -23,6 +23,11 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Run launch math regression checks
+        run: |
+          mkdir -p /tmp/launch-check
+          javac --release 21 -d /tmp/launch-check src/main/java/com/james/skripttraincarts/util/LaunchMath.java tests/LaunchMathCheck.java
+          java -cp /tmp/launch-check LaunchMathCheck
       - name: Compile against ${{ matrix.profile }} APIs
         run: mvn -B -P${{ matrix.profile }} clean verify
       - name: Upload candidate (not a release)
