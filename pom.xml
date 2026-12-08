@@ -5,7 +5,7 @@
 
     <groupId>com.james</groupId>
     <artifactId>skript-traincarts</artifactId>
-    <version>1.1.0</version>
+    <version>1.2.0-SNAPSHOT</version>
     <packaging>jar</packaging>
 
     <name>skript-traincarts</name>
@@ -13,6 +13,7 @@
     <properties>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
+        <dependency.dir>${project.basedir}/libs</dependency.dir>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -31,31 +32,72 @@
             <scope>provided</scope>
         </dependency>
 
-        <dependency>
-            <groupId>com.bergerkiller.bukkit</groupId>
-            <artifactId>TrainCarts</artifactId>
-            <version>local</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/libs/TrainCarts.jar</systemPath>
-        </dependency>
-
-        <dependency>
-            <groupId>ch.njol</groupId>
-            <artifactId>Skript</artifactId>
-            <version>local</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/libs/Skript.jar</systemPath>
-        </dependency>
-
-        <dependency>
-            <groupId>com.bergerkiller.bukkit</groupId>
-            <artifactId>BKCommonLib</artifactId>
-            <version>local</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/libs/BKCommonLib.jar</systemPath>
-        </dependency>
-
     </dependencies>
+
+    <!-- Keep the Paper API at the oldest targeted baseline in both builds. -->
+    <profiles>
+        <profile>
+            <id>legacy</id>
+            <activation><activeByDefault>true</activeByDefault></activation>
+            <dependencies>
+                <dependency>
+                    <groupId>com.bergerkiller.bukkit</groupId>
+                    <artifactId>TrainCarts</artifactId>
+                    <version>local</version>
+                    <scope>system</scope>
+                    <systemPath>${dependency.dir}/TrainCarts.jar</systemPath>
+                </dependency>
+        
+                <dependency>
+                    <groupId>ch.njol</groupId>
+                    <artifactId>Skript</artifactId>
+                    <version>local</version>
+                    <scope>system</scope>
+                    <systemPath>${dependency.dir}/Skript.jar</systemPath>
+                </dependency>
+        
+                <dependency>
+                    <groupId>com.bergerkiller.bukkit</groupId>
+                    <artifactId>BKCommonLib</artifactId>
+                    <version>local</version>
+                    <scope>system</scope>
+                    <systemPath>${dependency.dir}/BKCommonLib.jar</systemPath>
+                </dependency>
+            </dependencies>
+        </profile>
+        <profile>
+            <id>modern</id>
+            <repositories>
+                <repository>
+                    <id>modrinth</id>
+                    <url>https://api.modrinth.com/maven</url>
+                </repository>
+            </repositories>
+            <dependencies>
+                <dependency>
+                    <groupId>maven.modrinth</groupId>
+                    <artifactId>7xgugLBo</artifactId>
+                    <version>UuY7dxuK</version>
+                    <scope>provided</scope>
+                    <exclusions><exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion></exclusions>
+                </dependency>
+                <dependency>
+                    <groupId>maven.modrinth</groupId>
+                    <artifactId>rTg6ckWb</artifactId>
+                    <version>lpunhIFN</version>
+                    <scope>provided</scope>
+                    <exclusions><exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion></exclusions>
+                </dependency>
+                <dependency>
+                    <groupId>maven.modrinth</groupId>
+                    <artifactId>xFNYAvMk</artifactId>
+                    <version>Wd3A3JB4</version>
+                    <scope>provided</scope>
+                    <exclusions><exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion></exclusions>
+                </dependency>
+            </dependencies>
+        </profile>
+    </profiles>
 
     <build>
         <finalName>${project.artifactId}-${project.version}</finalName>
