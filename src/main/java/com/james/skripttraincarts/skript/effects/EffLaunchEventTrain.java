@@ -8,6 +8,8 @@ import ch.njol.util.Kleenean;
 import com.bergerkiller.bukkit.tc.actions.MemberActionLaunchDirection;
 import com.bergerkiller.bukkit.tc.controller.MinecartGroup;
 import com.james.skripttraincarts.bukkit.TrainSignTriggerEvent;
+import com.james.skripttraincarts.util.LaunchMath;
+import com.james.skripttraincarts.util.LaunchMath.SpeedUnit;
 import org.bukkit.block.BlockFace;
 import org.bukkit.event.Event;
 import org.jetbrains.annotations.Nullable;
@@ -20,10 +22,6 @@ public class EffLaunchEventTrain extends Effect {
     private Expression<Number> speed;
     private Expression<Number> duration;
     private PatternSpec spec;
-
-    private enum SpeedUnit {
-        BPT, BPS, MPS, MPH, KPH
-    }
 
     private enum DirectionMode {
         DEFAULT, FORWARD, BACKWARD, NORTH, EAST, SOUTH, WEST
@@ -108,8 +106,8 @@ public class EffLaunchEventTrain extends Effect {
         Number speedNumber = speed.getSingle(event);
         if (speedNumber == null) return;
 
-        double force = toBlocksPerTick(speedNumber.doubleValue(), spec.unit());
-        BlockFace direction = getDirection(trainEvent);
+        double force = LaunchMath.toBlocksPerTick(speedNumber.doubleValue(), spec.unit());
+        if (!Double.isFinite(force)) return;
 
         if (spec.duration() == DurationMode.NONE) {
             if (spec.direction() == DirectionMode.BACKWARD) {
@@ -119,7 +117,7 @@ public class EffLaunchEventTrain extends Effect {
             } else {
                 // Use TrainCarts' directional launch action for explicit cardinal directions.
                 MemberActionLaunchDirection action = new MemberActionLaunchDirection();
-                action.initTime(1, force, direction);
+                action.initTime(1, force, getDirection(trainEvent, group));
                 group.getActions().clear();
                 group.tail().getActions().addGroupAction(action);
             }
@@ -130,12 +128,15 @@ public class EffLaunchEventTrain extends Effect {
         if (durationNumber == null) return;
 
         MemberActionLaunchDirection action = new MemberActionLaunchDirection();
+        BlockFace direction = getDirection(trainEvent, group);
 
         if (spec.duration() == DurationMode.SECONDS) {
-            int ticks = Math.max(1, (int) Math.round(durationNumber.doubleValue() * 20.0));
+            int ticks = LaunchMath.secondsToTicks(durationNumber.doubleValue());
+            if (ticks < 0) return;
             action.initTime(ticks, force, direction);
         } else {
-            double blocks = Math.max(0.01, durationNumber.doubleValue());
+            double blocks = LaunchMath.launchDistance(durationNumber.doubleValue());
+            if (!Double.isFinite(blocks)) return;
             action.initDistance(blocks, force, direction);
         }
 
@@ -143,25 +144,22 @@ public class EffLaunchEventTrain extends Effect {
         group.tail().getActions().addGroupAction(action);
     }
 
-    private double toBlocksPerTick(double value, SpeedUnit unit) {
-        return switch (unit) {
-            case BPT -> value;
-            case BPS, MPS -> value / 20.0;
-            case MPH -> (value * 0.44704) / 20.0;
-            case KPH -> (value / 3.6) / 20.0;
-        };
-    }
-
-    private BlockFace getDirection(TrainSignTriggerEvent event) {
-        BlockFace enterFace = event.getSignInfo().getCartEnterFace();
-
+    private BlockFace getDirection(TrainSignTriggerEvent event, MinecartGroup group) {
+        // Remote signs have no meaningful entry rail. Resolve relative directions
+        // against the selected train, including after a delayed Skript trigger.
         return switch (spec.direction()) {
-            case DEFAULT, FORWARD -> enterFace;
-            case BACKWARD -> enterFace.getOppositeFace();
             case NORTH -> BlockFace.NORTH;
             case EAST -> BlockFace.EAST;
             case SOUTH -> BlockFace.SOUTH;
             case WEST -> BlockFace.WEST;
+            case DEFAULT, FORWARD, BACKWARD -> {
+                BlockFace forward = event.getSignInfo().isRCSign()
+                        ? group.head().getDirection()
+                        : event.getSignInfo().getCartEnterFace();
+                if (forward == null) forward = BlockFace.SELF;
+                yield spec.direction() == DirectionMode.BACKWARD
+                        ? forward.getOppositeFace() : forward;
+            }
         };
     }
 
