@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.2.0 (unreleased)
+
+- Target Paper 1.21.11 and 26.3 using one Java 21 addon JAR; runtime compatibility is subject to the regression gates.
+- Fix immediate cardinal-direction launches.
+- Resolve remote relative launch directions against the selected train.
+- Reject non-finite launch values and prevent tick-count overflow.
+- Declare the direct BKCommonLib dependency and update-notification permission; correct the project URL.
+- Add dual dependency builds, launch math checks and Paper startup/parser smoke tests.
+
+## v1.1.0
+
+- Remote-control trigger signs, including exact names and wildcard selectors.
+- Asynchronous update checker and clickable update notifications.
+
 ## v1.0.0
 
 Initial Release
