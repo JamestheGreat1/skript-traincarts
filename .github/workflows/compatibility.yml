@@ -1,0 +1,101 @@
+name: Compatibility build
+on:
+  push:
+    branches: [main, compat/26.3]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [legacy, modern]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run launch math regression checks
+        run: |
+          mkdir -p /tmp/launch-check
+          javac --release 21 -d /tmp/launch-check src/main/java/com/james/skripttraincarts/util/LaunchMath.java tests/LaunchMathCheck.java
+          java -cp /tmp/launch-check LaunchMathCheck
+      - name: Compile against ${{ matrix.profile }} APIs
+        run: mvn -B -P${{ matrix.profile }} clean verify
+      - name: Upload candidate (not a release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: skript-traincarts-${{ matrix.profile }}-candidate
+          path: target/skript-traincarts-*.jar
+          if-no-files-found: error
+
+  smoke:
+    needs: compile
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - minecraft: '1.21.11'
+            java: '21'
+            profile: legacy
+          - minecraft: '26.3'
+            java: '25'
+            profile: modern
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '${{ matrix.java }}'
+          cache: maven
+      - uses: actions/download-artifact@v4
+        with:
+          name: skript-traincarts-legacy-candidate
+          path: smoke/plugins
+      - name: Prepare dependency stack
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          if [ "$PROFILE" = legacy ]; then
+            cp libs/TrainCarts.jar libs/BKCommonLib.jar libs/Skript.jar smoke/plugins/
+          else
+            mvn -B -Pmodern dependency:copy-dependencies -DincludeGroupIds=maven.modrinth -DincludeScope=provided -DoutputDirectory="$PWD/smoke/plugins"
+            cd smoke/plugins
+            sha256sum -c <<'HASHES'
+          b0c023a2d9c8164dcab64354d9584df9acc9f5ad980215d961ee2e0b6be2e964  7xgugLBo-UuY7dxuK.jar
+          8081868bec55a18a01c7f34d12b3f68eee54732b9fe49c0483374ff98abbdb01  rTg6ckWb-lpunhIFN.jar
+          046d28f809b1d8834dad34ea91d727e4b25e8a2b587cbb9c80bd98482659866a  xFNYAvMk-Wd3A3JB4.jar
+          HASHES
+          fi
+      - name: Download Paper for exact target version
+        env:
+          MC_VERSION: ${{ matrix.minecraft }}
+        run: |
+          ua='skript-traincarts-compatibility-ci/1.2 (https://github.com/JamestheGreat1/skript-traincarts)'
+          build=$(curl -fsSL -A "$ua" "https://fill.papermc.io/v3/projects/paper/versions/$MC_VERSION/builds" | jq -ce 'first(.[] | select(.channel == "STABLE"))')
+          url=$(jq -er '.downloads["server:default"].url' <<< "$build")
+          hash=$(jq -er '.downloads["server:default"].checksums.sha256' <<< "$build")
+          echo "Paper $MC_VERSION build $(jq -r .id <<< "$build")"
+          curl -fsSL -A "$ua" "$url" -o smoke/paper.jar
+          echo "$hash  smoke/paper.jar" | sha256sum -c -
+      - name: Boot Paper and check Skript syntax
+        run: python3 tests/smoke.py smoke "$(python3 -c 'import xml.etree.ElementTree as ET; print(ET.parse("pom.xml").getroot().find("{*}version").text)')"
+      - name: Save server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-logs-${{ matrix.profile }}
+          path: |
+            smoke/smoke-console.log
+            smoke/logs/latest.log
+          if-no-files-found: warn

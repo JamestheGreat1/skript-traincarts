@@ -20,10 +20,11 @@ Create custom TrainCarts trigger signs, launch trains, control ride behavior, an
 
 ## Requirements
 
-- Paper 1.21+
-- Skript 2.15+
-- TrainCarts
-- BKCommonLib
+- Paper 1.21.11 and 26.3 (startup and Skript syntax verified on both; in-world train behavior still pending manual regression testing).
+- Java 21 for the legacy Paper server; Java 25 for Paper 26.3. The addon itself targets Java 21.
+- Skript, TrainCarts and BKCommonLib versions compatible with your server.
+
+The legacy and modern build profiles are described below. A successful compile alone does not establish server compatibility.
 
 ---
 
@@ -197,13 +198,27 @@ on traincarts sign trigger "photo":
 
 # Development
 
-This project currently compiles against locally supplied API jars.
+Both build profiles produce a Java 21 JAR; use the legacy-profile JAR for distribution.
 
-Place the following inside the project's `libs/` folder:
+```sh
+# Default: legacy APIs from libs/
+mvn -Plegacy clean verify
 
-- BKCommonLib.jar
-- TrainCarts.jar
-- Skript.jar
+# Pinned modern dependencies from Modrinth
+mvn -Pmodern clean verify
+```
+
+Both profiles use the Paper 1.21.11 API as the compile-time baseline. Modern dependencies are TrainCarts 2.0.5, BKCommonLib 2.0.6 and Skript 2.17.2, resolved by immutable Modrinth version IDs. The legacy profile uses the checked-in JARs (or another absolute directory supplied with `-Ddependency.dir=/path/to/libs`) named `TrainCarts.jar`, `BKCommonLib.jar` and `Skript.jar`.
+
+GitHub Actions builds both profiles, runs numeric regression checks, and boots both Paper versions using the same legacy-profile JAR. Manual in-world testing remains outstanding; test on a disposable server before deploying to production.
+
+```sh
+mkdir -p /tmp/launch-check
+javac --release 21 -d /tmp/launch-check src/main/java/com/james/skripttraincarts/util/LaunchMath.java tests/LaunchMathCheck.java
+java -cp /tmp/launch-check LaunchMathCheck
+```
+
+See [runtime regression checklist](tests/REGRESSION.md) for the release gates. Minecraft 26.2 and 26.1.x are additional targets, not independently verified versions.
 
 ---
 
