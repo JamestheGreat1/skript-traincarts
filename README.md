@@ -20,7 +20,7 @@ Create custom TrainCarts trigger signs, launch trains, control ride behavior, an
 
 ## Requirements
 
-- Paper 1.21.11 (legacy build baseline); 26.3 is a v1.2.0 compatibility target pending runtime verification.
+- Paper 1.21.11 and 26.3 (startup and Skript syntax verified on both; in-world train behavior still pending manual regression testing).
 - Java 21 for the legacy Paper server; Java 25 for Paper 26.3. The addon itself targets Java 21.
 - Skript, TrainCarts and BKCommonLib versions compatible with your server.
 
@@ -198,7 +198,7 @@ on traincarts sign trigger "photo":
 
 # Development
 
-The compatibility branch produces a Java 21 candidate JAR from either profile.
+Both build profiles produce a Java 21 JAR; use the legacy-profile JAR for distribution.
 
 ```sh
 # Default: legacy APIs from libs/
@@ -210,7 +210,7 @@ mvn -Pmodern clean verify
 
 Both profiles use the Paper 1.21.11 API as the compile-time baseline. Modern dependencies are TrainCarts 2.0.5, BKCommonLib 2.0.6 and Skript 2.17.2, resolved by immutable Modrinth version IDs. The legacy profile uses the checked-in JARs (or another absolute directory supplied with `-Ddependency.dir=/path/to/libs`) named `TrainCarts.jar`, `BKCommonLib.jar` and `Skript.jar`.
 
-GitHub Actions builds both profiles and runs numeric regression checks. The intended distribution candidate is the legacy-profile JAR; do not distribute either candidate as a stable release until runtime validation passes.
+GitHub Actions builds both profiles, runs numeric regression checks, and boots both Paper versions using the same legacy-profile JAR. Manual in-world testing remains outstanding; test on a disposable server before deploying to production.
 
 ```sh
 mkdir -p /tmp/launch-check
